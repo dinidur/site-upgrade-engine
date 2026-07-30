@@ -1,0 +1,48 @@
+# Ruleset: a second operator, to demonstrate that reuse is a config change.
+#
+# Differences from the default operator, none of which touch Python code:
+#   * lower traffic bar (60%) and spectrum is not a blocker
+#   * a much larger backhaul spare margin (35%)
+#   * insufficient power is escalated to a human instead of auto-rejecting
+#   * civil works applies to rooftop sites here, and is disabled entirely
+#     while the civils team migrates systems
+#   * no borderline bands: this operator wants deterministic answers
+
+operator: "Beta Telecom"
+version: "0.3"
+default_profile: default
+unknown_site_type: default_profile
+
+checks:
+  rnp:
+    on_fail: stop
+    params:
+      min_load_pct: 60
+      require_spectrum: false
+      borderline_band_pct: 0
+
+  transmission:
+    on_fail: flag_prerequisite
+    params:
+      min_spare_capacity_pct: 35
+      borderline_band_pct: 0
+
+  power:
+    on_fail: escalate
+    params:
+      safety_margin_pct: 10
+      borderline_band_pct: 0
+
+  civil_works:
+    enabled: false
+    on_fail: flag_prerequisite
+    params:
+      cabinet_footprint_sqm: 2.0
+
+site_type_profiles:
+  default:
+    checks: [rnp, transmission, power]
+  rooftop:
+    checks: [rnp, transmission, power, civil_works]
+  greenfield:
+    checks: [rnp, transmission, power, civil_works]

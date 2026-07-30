@@ -1,0 +1,55 @@
+# Ruleset: default telecom operator.
+#
+# Everything an operator would want to tune lives in this file. The Python
+# package contains no thresholds and no site-type conditionals.
+#
+#   on_fail:
+#     stop               -> hard stop, decision becomes REJECTED, later checks skipped
+#     flag_prerequisite  -> continue, record prerequisite work
+#     escalate           -> continue, decision becomes NEEDS_REVIEW
+#
+#   borderline_band_pct  -> a value within +/- this % of the threshold is not
+#                           decided automatically; it becomes NEEDS_REVIEW.
+#                           Set to 0 to disable.
+
+operator: "Default Telecom"
+version: "1.0"
+default_profile: default
+unknown_site_type: review        # review | default_profile | error
+
+checks:
+  rnp:
+    on_fail: stop                # no traffic case or no spectrum -> nothing else matters
+    params:
+      min_load_pct: 70
+      require_spectrum: true
+      borderline_band_pct: 5
+
+  transmission:
+    on_fail: flag_prerequisite   # backhaul can be upgraded as a prerequisite
+    params:
+      min_spare_capacity_pct: 20
+      borderline_band_pct: 5
+
+  power:
+    on_fail: stop                # never energise equipment the supply cannot carry
+    params:
+      safety_margin_pct: 15
+      borderline_band_pct: 5
+
+  civil_works:
+    on_fail: flag_prerequisite
+    params:
+      cabinet_footprint_sqm: 1.5
+
+site_type_profiles:
+  default:
+    checks: [rnp, transmission, power]
+  rooftop:
+    checks: [rnp, transmission, power]
+  greenfield:
+    checks: [rnp, transmission, power, civil_works]
+  indoor:
+    checks: [rnp, transmission, power, civil_works]
+  street_pole:
+    checks: [rnp, transmission, power]
